@@ -108,10 +108,27 @@ for whichever backend is selected.
 | Source      | Mechanism                         | Reliability | Notes |
 |-------------|-----------------------------------|-------------|-------|
 | `piratebay` | apibay.org JSON API               | High        | No scraping, no Cloudflare — the anchor. |
+| `knaben`    | api.knaben.org JSON API           | High        | Aggregates YTS, TPB, 1337x, EZTV and more; finds releases one index lacks. |
 | `1337x`     | HTML scrape (search + detail page)| Medium      | Behind Cloudflare → needs FlareSolverr. |
 | `rarbg`     | HTML scrape of a clone            | Low / experimental | Original RARBG is defunct; clones are unstable. |
 
-Keep `piratebay` enabled even when you add the others.
+Keep `piratebay` enabled even when you add the others, and run `knaben` beside it:
+no single index carries everything (YTS-only films never show up on apibay).
+
+```yaml
+torrent:
+  enabled_sources: [piratebay, knaben]
+```
+
+Every enabled source is searched for each grab and the best release across all of
+them wins. `knaben` reports two seeder counts: the indexer's own, which reads 0 for
+the first day of a new upload, and its live scrape of the swarm. The source takes
+the higher, so a fresh release isn't dropped by `min_seeders`.
+
+**"no suitable release for '<title>' (N hits on piratebay, knaben)"** names the
+sources that were asked. If a release exists on a site but the message still
+appears, either no enabled source indexes that site, or the release fails the
+selection rules (resolution, seeders, size, title/year match) — not a search miss.
 
 ### Malware / fake-file guard
 

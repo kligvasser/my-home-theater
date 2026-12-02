@@ -71,7 +71,7 @@ from .select import (
     season_words_query,
     select_release,
 )
-from .sources import PirateBaySource, RarbgSource, X1337Source
+from .sources import KnabenSource, PirateBaySource, RarbgSource, X1337Source
 from .transmission import TransmissionClient
 
 log = get_logger(__name__)
@@ -156,6 +156,8 @@ def _build_sources(config: AppConfig, http: httpx.AsyncClient) -> list[TorrentSo
     for name in t.enabled_sources:
         if name == "piratebay":
             sources.append(PirateBaySource(t.piratebay_api_url, http, timeout=t.request_timeout))
+        elif name == "knaben":
+            sources.append(KnabenSource(t.knaben_api_url, http, timeout=t.request_timeout))
         elif name == "1337x":
             sources.append(
                 X1337Source(
@@ -509,7 +511,8 @@ async def _search_and_grab(config: AppConfig, snap: _Snap) -> QueueOutcome:
                 False,
                 config.features.dry_run,
                 None,
-                f"no suitable release for '{query}' ({len(releases)} hits)",
+                f"no suitable release for '{query}' "
+                f"({len(releases)} hits on {', '.join(s.name for s in sources)})",
             )
 
         if config.features.dry_run:

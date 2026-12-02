@@ -97,7 +97,7 @@ service function, so callers (CLI, API, scheduler) never change:
 
 - **Acquisition** (`acquisition.backend: arr | torrent`): `queue_candidate` /
   `sync_downloads` in `acquisition/service.py` delegate to `torrent/service.py`
-  when `torrent`. The torrent path: `TorrentSource` search (apibay/1337x/rarbg) →
+  when `torrent`. The torrent path: `TorrentSource` search (apibay/knaben/1337x/rarbg) →
   `select.py` ranking (season/episode-verified; executable-named releases and
   quarantined infohashes dropped) → post-grab metadata screen (remove lone-exe /
   no-media fakes before they download) → `TransmissionClient.add_magnet` → on
@@ -228,6 +228,10 @@ in the service layer.
   `torrent.stale_after_hours` of watched time (`stalled:`) and leaves the client. Time
   queued in Transmission, hand-paused torrents, and long gaps between sweeps (host
   asleep) don't count. `torrent-add` ignores seed limits; they need a `torrent-set`.
+- **One index is never enough**: apibay simply lacks some films (YTS-only releases),
+  which surfaces as "no suitable release" with the selector blameless. `knaben`
+  aggregates the others; its `seeders` lags a new upload, so the source takes
+  `max(seeders, liveSeeders)`.
 - **Scraped magnets** (1337x/rarbg) arrive HTML-entity-encoded — `html.unescape`
   them or `&amp;` garbles tracker params.
 

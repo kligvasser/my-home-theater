@@ -187,8 +187,9 @@ acquisition:
 # You are responsible for your sources and their legality; keep features.dry_run
 # on until you've watched one clean grab-to-import cycle.
 torrent:
-  enabled_sources:        # piratebay (apibay JSON API, reliable) | 1337x | rarbg
+  enabled_sources:        # piratebay (apibay JSON API, reliable) | knaben | 1337x | rarbg
     - piratebay
+    - knaben              # JSON aggregator (YTS, TPB, 1337x, EZTV...): covers one index's gaps
   min_seeders: 5          # drop releases below this many seeders
   resolutions: null       # null -> reuse thresholds.allowed_resolutions
   max_results_per_source: 30
@@ -202,6 +203,7 @@ torrent:
   flaresolverr_url: null
   # Mirror base URLs — these sites move domains often; swap here, no code change.
   piratebay_api_url: https://apibay.org
+  knaben_api_url: https://api.knaben.org
   x1337_base_url: https://1337x.st
   rarbg_base_url: https://en.rarbg-official.is
   request_timeout: 20.0

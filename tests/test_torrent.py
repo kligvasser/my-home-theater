@@ -3,6 +3,7 @@ dry-run/real/sync flows — all external calls mocked via respx."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -1801,3 +1802,73 @@ def test_select_movie_title_and_year_guards() -> None:
         )
         is not None
     )
+
+
+# --- knaben source ----------------------------------------------------------
+
+KNABEN = "http://knaben.test"
+
+
+@respx.mock
+async def test_knaben_source_parses_hits_and_prefers_live_seeders() -> None:
+    from homeTheater.acquisition.torrent.sources import KnabenSource
+
+    magnet = f"magnet:?xt=urn:btih:{'C' * 40}&dn=Seized"
+    route = respx.post(f"{KNABEN}/v1").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "hits": [
+                    {  # a day-old upload: the indexer still says 0, the swarm is alive
+                        "title": "Seized (2026) 1080p WEBRip 5.1 x264 -YTS",
+                        "hash": "C" * 40,
+                        "magnetUrl": magnet,
+                        "seeders": 0,
+                        "liveSeeders": 184,
+                        "peers": 0,
+                        "livePeers": 59,
+                        "bytes": 1_857_573_356,
+                    },
+                    {"title": "Seized 2026 720p", "hash": "d" * 40, "seeders": 7, "bytes": 0},
+                    {"title": "Link only 1080p", "hash": None, "link": "http://x/a.torrent"},
+                    {"title": "", "hash": "e" * 40},
+                    "junk",
+                ]
+            },
+        )
+    )
+    async with httpx.AsyncClient() as http:
+        src = KnabenSource(KNABEN, http, timeout=5.0)
+        results = await src.search("Seized 2026", TitleKind.movie)
+
+    assert [r.title for r in results] == [
+        "Seized (2026) 1080p WEBRip 5.1 x264 -YTS",
+        "Seized 2026 720p",
+    ]
+    top, other = results
+    assert (top.source, top.seeders, top.leechers) == ("knaben", 184, 59)
+    assert top.btih() == "c" * 40 and top.magnet_uri() == magnet
+    assert top.size_bytes == 1_857_573_356
+    assert other.size_bytes is None and other.magnet_uri() is not None  # built from the hash
+    sent = json.loads(route.calls.last.request.content)
+    assert sent["query"] == "Seized 2026" and sent["categories"][0] == 3000000
+
+
+@respx.mock
+async def test_knaben_source_tolerates_an_unexpected_body() -> None:
+    from homeTheater.acquisition.torrent.sources import KnabenSource
+
+    respx.post(f"{KNABEN}/v1").mock(return_value=httpx.Response(200, json={"hits": None}))
+    async with httpx.AsyncClient() as http:
+        src = KnabenSource(KNABEN, http, timeout=5.0)
+        assert await src.search("Some Show S01", TitleKind.series) == []
+
+
+async def test_build_sources_includes_knaben() -> None:
+    from homeTheater.acquisition.torrent import service as torrent_service
+    from homeTheater.config.settings import Torrent
+
+    config = SimpleNamespace(torrent=Torrent(enabled_sources=["piratebay", "knaben"]))
+    async with httpx.AsyncClient() as http:
+        sources = torrent_service._build_sources(config, http)  # type: ignore[arg-type]
+    assert [s.name for s in sources] == ["piratebay", "knaben"]

@@ -299,7 +299,8 @@ class Torrent(BaseModel):
 
     # Which indexers to query. Known: "piratebay" (apibay JSON API, reliable),
     # "1337x" (HTML scrape, needs FlareSolverr for Cloudflare), "rarbg"
-    # (best-effort against a clone; the original site is defunct).
+    # (best-effort against a clone; the original site is defunct), "knaben" (JSON
+    # aggregator over YTS/TPB/1337x/EZTV and more; fills what one index misses).
     enabled_sources: list[str] = Field(default_factory=lambda: ["piratebay"])
     min_seeders: int = Field(5, ge=0, description="drop releases below this seeder count")
     # Allowed release resolutions; None -> reuse thresholds.allowed_resolutions.
@@ -321,6 +322,7 @@ class Torrent(BaseModel):
     flaresolverr_url: str | None = None
     # Swappable mirror base URLs.
     piratebay_api_url: str = "https://apibay.org"
+    knaben_api_url: str = "https://api.knaben.org"
     x1337_base_url: str = "https://1337x.st"
     rarbg_base_url: str = "https://en.rarbg-official.is"
     request_timeout: float = Field(20.0, gt=0)
